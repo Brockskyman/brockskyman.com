@@ -1,0 +1,152 @@
+
+:root{color-scheme:dark;background:#000;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;background:#000;min-height:100%}
+.scene{min-height:100vh;min-height:100svh;display:grid;place-items:center;position:relative;isolation:isolate;overflow:hidden}
+.artwork{position:relative;width:min(94vw,88svh,880px);aspect-ratio:995.74469/1021.84998;display:grid;place-items:center}
+.face{position:relative;z-index:2;display:block;width:100%;height:100%;overflow:visible;user-select:none}
+.face a{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.face a:not(.ring) path{transition:filter .2s ease}
+.face a:hover,.face a:focus-visible{filter:brightness(1.36) drop-shadow(0 0 4px #fff5)}
+.face .hit{fill:transparent;pointer-events:all}
+.face a.ring path{pointer-events:visiblePainted;stroke:transparent;stroke-width:13}
+.face a.ring:hover,.face a.ring:focus-visible{filter:brightness(1.24) drop-shadow(0 0 5px #ff594776)}
+.siri{position:absolute;z-index:1;inset:-1%;width:102%;height:102%;pointer-events:none;opacity:.8}
+.siri .wave{transform-box:view-box;transform-origin:center;animation:drift var(--period) ease-in-out infinite alternate;animation-delay:var(--delay,0s)}
+.siri .wave:nth-of-type(1){--period:8.7s;--delay:-4s;--x:-12%;--y:11%;--angle:24deg}
+.siri .wave:nth-of-type(2){--period:11.9s;--delay:-7s;--x:14%;--y:-7%;--angle:-27deg}
+.siri .wave:nth-of-type(3){--period:14.3s;--delay:-3s;--x:7%;--y:17%;--angle:32deg}
+@keyframes drift{0%{transform:translate(-9%,-5%) rotate(-16deg) scale(.94)}52%{transform:translate(var(--x),var(--y)) rotate(var(--angle)) scale(1.19,.94)}100%{transform:translate(5%,-9%) rotate(-11deg) scale(1.04,1.18)}}
+.field{position:absolute;z-index:-1;inset:0;width:100%;height:100%;pointer-events:none;color:#8892aa;opacity:.38}
+.field g{animation:field 20s ease-in-out infinite alternate}
+@keyframes field{from{opacity:.24}to{opacity:.57}}
+.category{grid-template-rows:1fr auto;min-height:100svh;padding:clamp(24px,5vw,64px)}
+.category .artwork{width:min(90vw,720px);max-height:72svh;aspect-ratio:auto}
+.category .hero{display:block;position:relative;z-index:2;width:100%;height:min(62svh,560px);overflow:visible}
+.category .hero a:hover,.category .hero a:focus-visible{filter:brightness(1.2)}
+.category .artwork .siri{width:100%;height:100%;inset:0}
+.category nav{align-self:end;display:flex;justify-content:center;flex-wrap:wrap;gap:5px 20px;margin:12px 0 0}
+.category nav a{display:inline-flex;align-items:center;min-height:44px;padding:4px 6px;color:#ddd;text-decoration:none;letter-spacing:.07em;font-size:.79rem}
+.category nav a:hover,.category nav a:focus-visible{color:#fff;text-decoration:underline;text-underline-offset:.3em}
+.category .notice{z-index:2;color:#d8d8d8;text-align:center;font-size:.92rem;margin:0}
+.category--links .hero{height:min(65svh,560px)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Clockwise second-hand sweep; the SVG paths stay the click targets. */
+.ring > [data-word="links"] {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  animation: links-clock 60s linear infinite;
+}
+@keyframes links-clock { to { transform: rotate(1turn); } }
+/* Original vector boot layer and restrained facial motion. */
+.signal-field{position:absolute;z-index:0;inset:0;width:100%;height:100%;pointer-events:none}
+.signal-scene .artwork{z-index:1}
+.signal-chrome{opacity:.58;animation:signal-acquire 1.65s cubic-bezier(.16,.65,.25,1) both}
+.signal-fragments{opacity:.2;animation:signal-align 1.35s cubic-bezier(.16,.65,.25,1) both}
+.signal-sweep{opacity:0;animation:signal-sweep 1.9s cubic-bezier(.25,.4,.25,1) both}
+.signal-marker{opacity:.36;animation:signal-residue 11s ease-in-out 2s infinite}
+@keyframes signal-acquire{0%{opacity:.1;transform:translateY(10px)}65%{opacity:.88}100%{opacity:.58;transform:none}}
+@keyframes signal-align{0%{opacity:0;transform:translateX(-18px)}35%{opacity:.68;transform:translateX(12px)}62%{opacity:.34;transform:translateX(-4px)}100%{opacity:.2;transform:none}}
+@keyframes signal-sweep{0%{opacity:0;transform:translateY(-570px)}30%{opacity:.68}80%{opacity:.17}100%{opacity:0;transform:translateY(480px)}}
+@keyframes signal-residue{0%,100%{opacity:.36}50%{opacity:.85}}
+/* Each outlined glyph is its own weightless object. No parent word moves. */
+.signal-scene .face [data-float]{
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:letter-coast var(--coast) linear var(--lead) infinite var(--dir);
+}
+@keyframes letter-coast{
+  0%,100%{transform:translate(var(--dx),0) rotate(-2.4deg)}
+  12.5%{transform:translate(calc(.707 * var(--dx)),calc(-.707 * var(--dy))) rotate(-4deg)}
+  25%{transform:translate(0,calc(-1 * var(--dy))) rotate(-3deg)}
+  37.5%{transform:translate(calc(-.707 * var(--dx)),calc(-.707 * var(--dy))) rotate(-1deg)}
+  50%{transform:translate(calc(-1 * var(--dx)),0) rotate(1.8deg)}
+  62.5%{transform:translate(calc(-.707 * var(--dx)),calc(.707 * var(--dy))) rotate(3.7deg)}
+  75%{transform:translate(0,var(--dy)) rotate(3deg)}
+  87.5%{transform:translate(calc(.707 * var(--dx)),calc(.707 * var(--dy))) rotate(.3deg)}
+}
+.signal-scene .face [data-word="voice"],
+.signal-scene .face [data-word="writings"]{transform-origin:center;transform-box:fill-box}
+.signal-scene .face [data-word="voice"]{animation:upper-greeting 7.8s ease-in-out infinite}
+.signal-scene .face [data-word="writings"]{animation:lower-greeting 7.8s ease-in-out infinite}
+@keyframes upper-greeting {
+  0%,13%,33%,100%{transform:none}
+  17%{transform:translate(1px,-3.6px) scale(1.009,1.019) rotate(-.33deg)}
+  21%{transform:translateY(-1px) scale(1.004,.992)}
+  25%{transform:translate(1px,-2.7px) scale(1.007,1.013) rotate(.22deg)}
+}
+@keyframes lower-greeting {
+  0%,13%,34%,100%{transform:none}
+  18%{transform:translate(-1px,5.2px) scale(1.009,1.025) rotate(.38deg)}
+  22%{transform:translateY(1px) scale(.999,.992)}
+  26%{transform:translateY(3.9px) scale(1.006,1.016) rotate(-.19deg)}
+}
+@media(max-width:600px){.signal-micro{display:none}}
+@media(prefers-reduced-motion:reduce){.signal-sweep{display:none}}
+
+/* An ongoing, original signal field instead of a still boot frame. */
+.signal-depth{opacity:.65;animation:signal-depth 24s ease-in-out -5s infinite}
+.signal-ticker{opacity:.85}
+.signal-packet{stroke:#67adb2;opacity:.38;animation:signal-packet var(--cycle) linear var(--phase) infinite}
+.signal-packet:nth-child(3n+2){stroke:#9472b3}
+.signal-packet:nth-child(4n){stroke:#be765f}
+.stream-trace{stroke-width:1;opacity:.56;stroke-dasharray:34 5 10 7}
+.signal-reticle{opacity:.49;animation:signal-lock 17s cubic-bezier(.5,.2,.3,1) -4s infinite}
+.signal-sweep{animation:signal-live-scan 13s linear -4s infinite}
+@keyframes signal-depth{
+  0%,100%{transform:translateX(-5px);opacity:.63}
+  50%{transform:translateX(5px);opacity:.91}
+}
+@keyframes signal-packet{
+  0%{transform:translateX(-26px);opacity:0}
+  12%{opacity:.22}
+  30%{opacity:.69}
+  44%{opacity:.48}
+  70%{opacity:.81}
+  85%{opacity:.36}
+  100%{transform:translateX(46px);opacity:0}
+}
+@keyframes signal-lock{
+  0%,100%{transform:translateY(-20px);opacity:.54}
+  32%{transform:translateY(16px);opacity:.66}
+  62%{transform:translateY(32px);opacity:.28}
+}
+@keyframes signal-live-scan{
+  0%{transform:translateY(-570px);opacity:0}
+  12%{opacity:.53}
+  65%{opacity:.31}
+  90%,100%{transform:translateY(480px);opacity:0}
+}
+@media(max-width:600px){
+  .signal-ticker{opacity:1}
+  .signal-depth{stroke-width:1.1}
+  .stream-trace{opacity:.68}
+}
+
+/* Star-white rim follows the vector glyphs without replacing their fills. */
+.signal-scene .face :is([data-word="designs"],[data-word="merch"],[data-word="cinematography"],[data-word="photography"]){
+  filter:drop-shadow(0 0 3px #edf5ff65);
+}
+.signal-scene .face :is([data-word="designs"],[data-word="merch"],[data-word="cinematography"],[data-word="photography"]) path{
+  stroke:#f5f9ff;
+  stroke-opacity:.89;
+  stroke-width:.66px;
+  stroke-linejoin:round;
+  vector-effect:non-scaling-stroke;
+  paint-order:stroke fill;
+}
+
+/* Display words stay legible: smaller, translation-only paths for these eyes. */
+.signal-scene .face :is([data-word="cinematography"],[data-word="designs"]) [data-float]{
+  animation-name:letter-align-coast;
+}
+@keyframes letter-align-coast{
+  0%,100%{transform:translate(var(--dx),0)}
+  12.5%{transform:translate(calc(.707 * var(--dx)),calc(-.707 * var(--dy)))}
+  25%{transform:translate(0,calc(-1 * var(--dy)))}
+  37.5%{transform:translate(calc(-.707 * var(--dx)),calc(-.707 * var(--dy)))}
+  50%{transform:translate(calc(-1 * var(--dx)),0)}
+  62.5%{transform:translate(calc(-.707 * var(--dx)),calc(.707 * var(--dy)))}
+  75%{transform:translate(0,var(--dy))}
+  87.5%{transform:translate(calc(.707 * var(--dx)),calc(.707 * var(--dy)))}
+}

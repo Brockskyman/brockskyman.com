@@ -942,6 +942,73 @@ const state={"bitMode":16,"pixelRes":200,"contrast":1.2,"objectScale":1.0,"glitc
         }
       }
 
+      
+/* ETERNAL NIGHT / liquid optics and weather. Render the original scene first;
+   the lens samples its actual animated pixels, never a duplicate/static image. */
+const stormMode = new URLSearchParams(location.search).get('v') === 'liquid-storm-1';
+let optics = null, opticsMap = null;
+window.addEventListener('message', e => {
+ if(e.source!==parent||e.data?.type!=='brock:liquid-optics')return;
+ const {x,y,rx,ry}=e.data;if(![x,y,rx,ry].every(Number.isFinite)||x<0||x>1||y<0||y>1||rx<=0||ry<=0||rx>.6||ry>.6)return;
+ if(!optics||Math.max(Math.abs(optics.x-x),Math.abs(optics.y-y),Math.abs(optics.rx-rx),Math.abs(optics.ry-ry))>.0005){optics={x,y,rx,ry};opticsMap=null;}
+});
+const opticalSource=document.createElement('canvas'), opticalOutput=document.createElement('canvas');
+const osc=opticalSource.getContext('2d',{willReadFrequently:true}), ooc=opticalOutput.getContext('2d');
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v)), smooth=(a,b,x)=>{let f=clamp((x-a)/(b-a),0,1);return f*f*(3-2*f);};
+function opticalPlan(){
+ if(!optics)return null;const cx=optics.x*BW,cy=optics.y*BH,rx=optics.rx*BW,ry=optics.ry*BH;
+ const x0=Math.max(0,Math.floor(cx-rx-2)),y0=Math.max(0,Math.floor(cy-ry-2)),x1=Math.min(BW,Math.ceil(cx+rx+2)),y1=Math.min(BH,Math.ceil(cy+ry+2));
+ const w=x1-x0,h=y1-y0;if(w<2||h<2)return null;
+ // Make a padded source so curved rays can refract beyond the edge.
+ const mx=Math.ceil(rx*.13+3),my=Math.ceil(ry*.13+3),sx=Math.max(0,x0-mx),sy=Math.max(0,y0-my),sw=Math.min(BW,x1+mx)-sx,sh=Math.min(BH,y1+my)-sy;
+ opticalSource.width=sw;opticalSource.height=sh;opticalOutput.width=w;opticalOutput.height=h;
+ const pixels=ooc.createImageData(w,h), map=new Int32Array(w*h*3), alpha=new Uint8Array(w*h);
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const n=j*w+i,u=(x0+i-cx)/rx,v=(y0+j-cy)/ry,r=Math.hypot(u,v);if(r>=1.015)continue;
+   // Convex center plus steep rim refraction, with faint wavelength separation.
+   const rim=smooth(.65,.98,r), factor=.86+.265*rim, twist=.014*rim;
+   const ax=cx+rx*(u*factor-v*twist)-sx,ay=cy+ry*(v*factor+u*twist)-sy, ca=1.6*rim;
+   const pos=(xx,yy)=>4*(clamp(Math.round(yy),0,sh-1)*sw+clamp(Math.round(xx),0,sw-1));
+   map[n*3]=pos(ax+u*ca,ay+v*ca);map[n*3+1]=pos(ax,ay);map[n*3+2]=pos(ax-u*ca,ay-v*ca);
+   alpha[n]=Math.round(255*(1-smooth(.975,1.015,r)));
+ }
+ return {BW,BH,x0,y0,w,h,sx,sy,sw,sh,pixels,map,alpha};
+}
+function refractFace(){
+ if(!optics||!osc||!ooc)return;
+ if(!opticsMap||opticsMap.BW!==BW||opticsMap.BH!==BH)opticsMap=opticalPlan();const m=opticsMap;if(!m)return;
+ osc.drawImage(buf,m.sx,m.sy,m.sw,m.sh,0,0,m.sw,m.sh);
+ const src=osc.getImageData(0,0,m.sw,m.sh).data, dst=m.pixels.data;
+ for(let i=0;i<m.alpha.length;i++){let a=m.alpha[i];if(!a)continue;let j=i*4,k=i*3;dst[j]=src[m.map[k]];dst[j+1]=src[m.map[k+1]+1];dst[j+2]=src[m.map[k+2]+2];dst[j+3]=a;}
+ ooc.putImageData(m.pixels,0,0);bctx.drawImage(opticalOutput,m.x0,m.y0);
+}
+function storm(t){
+ if(!stormMode)return;
+ const quiet=motion.matches;
+ bctx.save();
+ // Small techno rain, softly lit in blue and violet with slight parallax.
+ const count=BW>500?112:76, wind=BW*.10;
+ bctx.lineCap='square';
+ for(let i=0;i<count;i++){const speed=90+hash2(i,7,17)*110, x=(hash2(i,1,21)*BW+(quiet?0:t*wind*.27))%BW, y=(hash2(i,2,19)*BH+(quiet?0:t*speed))%BH, len=3+hash2(i,5,23)*9;
+ bctx.strokeStyle=i%4===0?'rgba(218,138,255,.19)':'rgba(121,181,241,.16)';bctx.lineWidth=i%13===0?1.2:.55;bctx.beginPath();bctx.moveTo(x,y);bctx.lineTo(x+len*.25,y+len);bctx.stroke();}
+ if(quiet){bctx.restore();return;}
+ const cycle=Math.floor((t+2.2)/8.7),phase=((t+2.2)%8.7)/8.7;
+ const side=hash2(cycle,9,52)>.5?1:0, x=BW*(side?.70+.18*hash2(cycle,2,38):.10+.18*hash2(cycle,2,38)), y=BH*(.12+.15*hash2(cycle,4,47)), end=BH*(.92+hash2(cycle,8,62)*.065);
+ // Energy gathers, one brief discharge then a fading afterglow; no strobe.
+ const charge=smooth(.53,.86,phase)*(1-smooth(.87,.97,phase)), bolt=smooth(.855,.862,phase)*(1-smooth(.869,.932,phase));
+ if(charge>.006){const grad=bctx.createRadialGradient(x,y,0,x,y,Math.max(40,BH*.28));grad.addColorStop(0,'rgba(171,130,255,'+(.35*charge)+')');grad.addColorStop(.45,'rgba(96,91,231,'+(.18*charge)+')');grad.addColorStop(1,'rgba(54,72,184,0)');bctx.globalCompositeOperation='screen';bctx.fillStyle=grad;bctx.fillRect(Math.max(0,x-BH*.3),0,BH*.6,BH*.52);}
+ if(bolt>.01){
+  const pts=[[x,y]], steps=11;
+  for(let i=1;i<=steps;i++){const p=i/steps,dx=(hash2(cycle,i,71)-.5)*BW*.065, drift=(side?-1:1)*BW*.065*p;pts.push([x+dx+drift,y+(end-y)*p]);}
+  const draw=(points,color,width)=>{bctx.beginPath();bctx.moveTo(points[0][0],points[0][1]);for(const p of points.slice(1))bctx.lineTo(p[0],p[1]);bctx.strokeStyle=color;bctx.lineWidth=width;bctx.stroke();};
+  bctx.globalCompositeOperation='screen';bctx.lineJoin='bevel';
+  draw(pts,'rgba(116,43,237,'+(.31*bolt)+')',7);draw(pts,'rgba(137,164,255,'+(.60*bolt)+')',3);draw(pts,'rgba(235,233,255,'+(.86*bolt)+')',.95);
+  for(const k of [3,6,8]){const p=pts[k],direction=hash2(cycle,k,83)>.5?1:-1, branch=[p,[p[0]+direction*BW*.035,p[1]+BH*.07],[p[0]+direction*BW*.062,p[1]+BH*.118],[p[0]+direction*BW*.048,p[1]+BH*.18]];draw(branch,'rgba(157,177,255,'+(.35*bolt)+')',1.5);draw(branch,'rgba(232,217,255,'+(.65*bolt)+')',.65);}
+  // Glitch only right around the strike: two small chromatic bars, no white flash.
+  for(let k=0;k<3;k++){const gx=clamp(x+(hash2(cycle,k,9)-.5)*BW*.16,0,BW),gy=BH*(.18+hash2(cycle,k,10)*.62);bctx.fillStyle=k%2?'rgba(221,64,185,'+(.19*bolt)+')':'rgba(66,194,255,'+(.20*bolt)+')';bctx.fillRect(gx,gy,BW*(.035+hash2(cycle,k,12)*.11),1+k*.5);}
+ }
+ bctx.restore();
+}
+
       function drawFrame(elapsed) {
         // Ease mouse parallax smoothly
         curPx += (targetPx - curPx) * 0.08;
@@ -968,6 +1035,8 @@ const state={"bitMode":16,"pixelRes":200,"contrast":1.2,"objectScale":1.0,"glitc
           bctx.restore();
         }
 
+        storm(elapsed);
+        if(stormMode) refractFace();
         ctx.fillStyle = "#000000";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         safeBlit(ctx, buf, 0, 0, BW, BH, 0, 0, canvas.width, canvas.height);
@@ -980,7 +1049,10 @@ const state={"bitMode":16,"pixelRes":200,"contrast":1.2,"objectScale":1.0,"glitc
         }
       }
 
+      let lastRenderAt=0;
       function loop(now) {
+        if(stormMode && now-lastRenderAt<1000/30){if(!motion.matches) requestAnimationFrame(loop);return;}
+        lastRenderAt=now;
         const elapsed = isPaused ? pausedElapsed : (now - startEpoch) / 1000;
         drawFrame(elapsed);
 

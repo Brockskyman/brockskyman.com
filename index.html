@@ -46,7 +46,7 @@
 </g>
 <g class="signal-marker" fill="#567482"><rect x="151" y="345" width="4" height="8"/><rect x="845" y="345" width="4" height="8"/><rect x="151" y="493" width="4" height="8"/><rect x="845" y="493" width="4" height="8"/></g>
 <g class="signal-sweep" fill="url(#signal-scan)"><rect x="46" y="530" width="908" height="1.4"/><rect x="88" y="537" width="230" height="1"/><rect x="708" y="523" width="205" height="1"/></g>
-</svg><iframe class="eternal-night-background" src="assets/eternal-night-background.html?v=hunter-storm-3" title="Eternal Night background" aria-hidden="true" tabindex="-1" sandbox="allow-scripts" style="position:absolute;z-index:0;inset:0;width:100%;height:100%;border:0;pointer-events:none;background:#000"></iframe><div class="artwork" style="width:min(86vw,73svh,820px);margin-top:min(3vw,3svh,32px)"><svg class="siri" aria-hidden="true" focusable="false" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="opacity:1;isolation:isolate;overflow:visible">
+</svg><iframe class="eternal-night-background" src="assets/eternal-night-background.html?v=hunter-storm-3&amp;optics=edge-glass-1" title="Eternal Night background" aria-hidden="true" tabindex="-1" sandbox="allow-scripts" style="position:absolute;z-index:0;inset:0;width:100%;height:100%;border:0;pointer-events:none;background:#000"></iframe><div class="artwork" style="width:min(86vw,73svh,820px);margin-top:min(3vw,3svh,32px)"><svg class="siri" aria-hidden="true" focusable="false" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="opacity:1;isolation:isolate;overflow:visible">
 <defs>
  <radialGradient id="siri-well"><stop stop-color="#191039" stop-opacity=".7"/><stop offset=".59" stop-color="#1c122b" stop-opacity=".53"/><stop offset="1" stop-color="#07040d" stop-opacity="0"/></radialGradient>
  <radialGradient id="siri-violet"><stop stop-color="#a367ff" stop-opacity=".64"/><stop offset=".27" stop-color="#612dd1" stop-opacity=".51"/><stop offset=".66" stop-color="#6024a8" stop-opacity=".23"/><stop offset="1" stop-color="#341159" stop-opacity="0"/></radialGradient>
@@ -268,7 +268,10 @@
 /* Single vector silhouette; no video, dependencies, or separate flame object. */
 (()=>{const shape=document.getElementById('liquid-face-shape');if(!shape)return;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- // Leave the animated background at its original scale: no lens sampling or refraction.
+ // Subtle edge-only liquid glass operates in the background canvas; the center stays unscaled.
+ const art=document.querySelector('.artwork'),siri=document.querySelector('.siri'),frame=document.querySelector('.eternal-night-background');
+ function optics(){const a=siri.getBoundingClientRect(),b=frame.getBoundingClientRect(),side=Math.min(a.width,a.height);if(!b.width||!b.height)return;frame.contentWindow?.postMessage({type:'brock:liquid-optics',mode:'edge-glass',x:(a.left+a.width/2-b.left)/b.width,y:(a.top+a.height/2-b.top)/b.height,rx:.49*side/b.width,ry:.49*side/b.height},'*');}
+ if(art&&siri&&frame){frame.addEventListener('load',optics);addEventListener('resize',optics,{passive:true});if('ResizeObserver'in window)new ResizeObserver(optics).observe(art);optics();}
  let last=0, raf=0;
  function animate(t){raf=0;if(reduced.matches||document.hidden)return;if(t-last>=64){last=t;const z=t/1000, w=(f,p,a)=>Math.sin(z*f+p)*a, n=x=>x.toFixed(2);
  const a=n(5+w(1.14,.2,2.3)),b=n(-4+w(.94,1.1,3.1)),c=n(-7+w(1.05,2.3,1.8)),d=n(-5+w(1.2,3.4,2.5)),e=n(1+w(.82,4.2,2.1));

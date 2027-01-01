@@ -956,7 +956,7 @@ let optics = null, opticsMap = null;
 window.addEventListener('message', e => {
  if(e.source!==parent||e.data?.type!=='brock:liquid-optics')return;
  const {x,y,rx,ry}=e.data;if(![x,y,rx,ry].every(Number.isFinite)||x<0||x>1||y<0||y>1||rx<=0||ry<=0||rx>.6||ry>.6)return;
- if(!optics||Math.max(Math.abs(optics.x-x),Math.abs(optics.y-y),Math.abs(optics.rx-rx),Math.abs(optics.ry-ry))>.0005){optics={x,y,rx,ry};opticsMap=null;}
+ const edgeOnly=e.data.mode==='edge-glass';if(!optics||optics.edgeOnly!==edgeOnly||Math.max(Math.abs(optics.x-x),Math.abs(optics.y-y),Math.abs(optics.rx-rx),Math.abs(optics.ry-ry))>.0005){optics={x,y,rx,ry,edgeOnly};opticsMap=null;}
 });
 const opticalSource=document.createElement('canvas'), opticalOutput=document.createElement('canvas');
 const osc=opticalSource.getContext('2d',{willReadFrequently:true}), ooc=opticalOutput.getContext('2d');
@@ -972,11 +972,11 @@ function opticalPlan(){
  const pixels=ooc.createImageData(rw,rh), map=new Int32Array(rw*rh*3), alpha=new Uint8Array(rw*rh);
  for(let j=0;j<rh;j++)for(let i=0;i<rw;i++){const n=j*rw+i,u=(x0+i*w/rw-cx)/rx,v=(y0+j*h/rh-cy)/ry,r=Math.hypot(u,v);if(r>=1.015)continue;
    // Convex center plus steep rim refraction, with faint wavelength separation.
-   const rim=smooth(.65,.98,r), factor=.86+.265*rim, twist=.014*rim;
-   const ax=cx+rx*(u*factor-v*twist)-sx,ay=cy+ry*(v*factor+u*twist)-sy, ca=1.6*rim;
+   const edge=optics.edgeOnly, rim=edge?smooth(.80,.95,r):smooth(.65,.98,r), factor=edge?1+.055*rim:.86+.265*rim, twist=edge?.004*rim:.014*rim;
+   const ax=cx+rx*(u*factor-v*twist)-sx,ay=cy+ry*(v*factor+u*twist)-sy, ca=(edge?.7:1.6)*rim;
    const pos=(xx,yy)=>4*(clamp(Math.round(yy*rsh/sh),0,rsh-1)*rsw+clamp(Math.round(xx*rsw/sw),0,rsw-1));
    map[n*3]=pos(ax+u*ca,ay+v*ca);map[n*3+1]=pos(ax,ay);map[n*3+2]=pos(ax-u*ca,ay-v*ca);
-   alpha[n]=Math.round(255*(1-smooth(.975,1.015,r)));
+   alpha[n]=Math.round(255*(edge?smooth(.80,.93,r):1)*(1-smooth(.975,1.015,r)));
  }
  return {BW,BH,x0,y0,w,h,sx,sy,sw,sh,rw,rh,rsw,rsh,pixels,map,alpha};
 }
@@ -987,6 +987,8 @@ function refractFace(){
  const src=osc.getImageData(0,0,m.rsw,m.rsh).data, dst=m.pixels.data;
  for(let i=0;i<m.alpha.length;i++){let a=m.alpha[i];if(!a)continue;let j=i*4,k=i*3;dst[j]=src[m.map[k]];dst[j+1]=src[m.map[k+1]+1];dst[j+2]=src[m.map[k+2]+2];dst[j+3]=a;}
  ooc.putImageData(m.pixels,0,0);bctx.drawImage(opticalOutput,m.x0,m.y0,m.w,m.h);
+ // A glass edge on the background only. No central zoom, and no transformation of the foreground SVG.
+ if(optics.edgeOnly){const cx=optics.x*BW,cy=optics.y*BH,rx=optics.rx*BW,ry=optics.ry*BH;const g=bctx.createLinearGradient(cx-rx,cy-ry,cx+rx,cy+ry);g.addColorStop(0,'rgba(252,224,255,.83)');g.addColorStop(.22,'rgba(245,100,205,.46)');g.addColorStop(.45,'rgba(116,122,190,.12)');g.addColorStop(.72,'rgba(181,228,255,.7)');g.addColorStop(1,'rgba(252,214,238,.55)');bctx.save();bctx.beginPath();bctx.ellipse(cx,cy,rx*.995,ry*.995,0,0,Math.PI*2);bctx.strokeStyle=g;bctx.lineWidth=Math.max(1,Math.min(rx,ry)*.014);bctx.stroke();bctx.restore();}
 }
 function oldStorm(t){
  if(!stormMode)return;
